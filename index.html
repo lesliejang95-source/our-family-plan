@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리집 디지털 학습 가이드라인</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Jua: 귀엽고 친근한 폰트) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for Animations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #FDF2F8; /* Pastel pink background */
+            background-image: radial-gradient(#FBCFE8 2px, transparent 2px);
+            background-size: 30px 30px;
+            color: #4B5563;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #F9A8D4; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #F472B6; }
+
+        /* Checkbox Custom Style */
+        .custom-checkbox-container input {
+            display: none;
+        }
+        .custom-checkbox-container {
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkmark {
+            position: absolute;
+            top: 50%;
+            left: 1rem;
+            transform: translateY(-50%);
+            height: 28px;
+            width: 28px;
+            background-color: #eee;
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid #D1D5DB;
+        }
+        .custom-checkbox-container:hover input ~ .checkmark {
+            background-color: #F3F4F6;
+            transform: translateY(-50%) scale(1.1);
+        }
+        .custom-checkbox-container input:checked ~ .checkmark {
+            background-color: #34D399; /* Pastel green */
+            border-color: #34D399;
+            transform: translateY(-50%) scale(1.1) rotate(360deg);
+        }
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+        .custom-checkbox-container input:checked ~ .checkmark:after {
+            display: block;
+        }
+        .custom-checkbox-container .checkmark:after {
+            left: 9px;
+            top: 5px;
+            width: 7px;
+            height: 12px;
+            border: solid white;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+        
+        .rule-text { transition: all 0.3s ease; }
+        .custom-checkbox-container input:checked ~ .rule-content .rule-text {
+            color: #9CA3AF;
+            text-decoration: line-through;
+        }
+
+        /* Animations */
+        @keyframes bounce-gentle {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(0); }
+        }
+        .animate-bounce-gentle {
+            animation: bounce-gentle 2s infinite ease-in-out;
+        }
+        @keyframes pulse-gentle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-pulse-gentle {
+            animation: pulse-gentle 2s infinite ease-in-out;
+        }
+
+        /* View Transitions */
+        .view-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        .view-section.active {
+            display: block;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-lg">
+        <div class="text-xs text-pink-500 font-sans font-bold text-right w-full mb-2 bg-white/70 rounded-full px-3 py-1 inline-block shadow-sm">
+            개발자: 환경교육사 TSJang
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-pink-100 relative">
+            
+            <!-- Message Box (Alert Alternative) -->
+            <div id="message-box" class="absolute top-4 left-1/2 transform -translate-x-1/2 bg-red-400 text-white px-6 py-2 rounded-full shadow-lg z-50 text-sm transition-all duration-300 opacity-0 pointer-events-none -translate-y-10">
+                메시지
+            </div>
+
+            <!-- 1. 초기 설정 화면 -->
+            <div id="setup-view" class="view-section active p-6 sm:p-8">
+                <div class="text-center mb-6">
+                    <div class="inline-block bg-pink-100 p-4 rounded-full mb-3 animate-bounce-gentle">
+                        <i class="fa-solid fa-house-chimney-user text-4xl text-pink-500"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800">우리가족 디지털 약속</h1>
+                    <p class="text-gray-500 text-sm mt-1">가족 구성원과 함께 지킬 규칙을 정해봐요! (최대 10개)</p>
+                </div>
+
+                <div id="rules-input-container" class="space-y-3 mb-6 max-h-[40vh] overflow-y-auto pr-2">
+                    <!-- 규칙 입력 행이 동적으로 추가됨 -->
+                </div>
+
+                <button onclick="addRuleInput()" id="btn-add-rule" class="w-full py-3 mb-4 rounded-2xl border-2 border-dashed border-pink-300 text-pink-500 font-bold hover:bg-pink-50 transition active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> 규칙 추가하기 (<span id="rule-count">0</span>/10)
+                </button>
+
+                <button onclick="startDashboard()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-pink-400 to-purple-400 text-white font-bold text-lg shadow-lg hover:shadow-xl hover:-translate-y-1 transition active:scale-95">
+                    가이드라인 시작하기 <i class="fa-solid fa-rocket ml-1"></i>
+                </button>
+            </div>
+
+            <!-- 2. 메인 대시보드 화면 -->
+            <div id="dashboard-view" class="view-section p-6 sm:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">오늘의 디지털 약속</h2>
+                        <p id="today-date" class="text-pink-500 text-sm font-sans font-semibold mt-1">2026년 7월 4일</p>
+                    </div>
+                    <button onclick="goEditMode()" class="bg-gray-100 text-gray-500 hover:bg-gray-200 w-10 h-10 rounded-full transition active:scale-95 flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mb-6 bg-pink-50 rounded-2xl p-4 border border-pink-100">
+                    <div class="flex justify-between text-sm mb-2 font-bold">
+                        <span class="text-gray-600">오늘의 목표 달성도</span>
+                        <span id="progress-text" class="text-pink-500">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden relative">
+                        <div id="progress-bar" class="bg-gradient-to-r from-pink-400 to-yellow-400 h-4 rounded-full transition-all duration-700 ease-out w-0 relative">
+                            <div class="absolute inset-0 bg-white/20" style="background-image: linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent); background-size: 1rem 1rem;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rule Checkboxes -->
+                <div id="rules-list-container" class="space-y-3 mb-8 max-h-[45vh] overflow-y-auto pr-2">
+                    <!-- 체크박스 목록이 동적으로 추가됨 -->
+                </div>
+
+                <button onclick="doSettlement()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold text-lg shadow-lg hover:shadow-xl hover:-translate-y-1 transition active:scale-95 flex items-center justify-center gap-2 animate-pulse-gentle">
+                    오늘의 일일 정산하기 <i class="fa-solid fa-check-circle"></i>
+                </button>
+            </div>
+
+            <!-- 3. 일일 정산 및 로그 화면 -->
+            <div id="result-view" class="view-section p-6 sm:p-8 text-center">
+                <div id="result-icon" class="text-6xl mb-4 mt-4"></div>
+                <h2 id="result-title" class="text-3xl font-bold mb-2"></h2>
+                <p id="result-message" class="text-gray-500 mb-8"></p>
+
+                <!-- History Log -->
+                <div class="bg-blue-50 rounded-2xl p-4 border border-blue-100 text-left mb-8">
+                    <h3 class="font-bold text-blue-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-book"></i> 나의 기록장</h3>
+                    <ul id="history-list" class="space-y-2 text-sm max-h-[20vh] overflow-y-auto pr-2">
+                        <!-- 히스토리가 동적으로 추가됨 -->
+                    </ul>
+                </div>
+
+                <div class="space-y-3">
+                    <button onclick="resetDashboard()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-400 to-indigo-400 text-white font-bold shadow-lg hover:shadow-xl hover:-translate-y-1 transition active:scale-95">
+                        내일 다시 도전하기 <i class="fa-solid fa-rotate-right ml-1"></i>
+                    </button>
+                    <button onclick="goEditMode()" class="w-full py-3 rounded-2xl border-2 border-gray-200 text-gray-500 font-bold hover:bg-gray-50 transition active:scale-95">
+                        규칙 수정하기
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // State
+        let rules = []; // { id, member, text, checked }
+        let history = []; // { date, total, completed, message }
+
+        // DOM Elements
+        const views = {
+            setup: document.getElementById('setup-view'),
+            dashboard: document.getElementById('dashboard-view'),
+            result: document.getElementById('result-view')
+        };
+        const rulesInputContainer = document.getElementById('rules-input-container');
+        const ruleCountSpan = document.getElementById('rule-count');
+        const btnAddRule = document.getElementById('btn-add-rule');
+        const messageBox = document.getElementById('message-box');
+
+        // Initialize today's date
+        const todayStr = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+        document.getElementById('today-date').innerText = todayStr;
+
+        // Custom Message Box Function
+        function showMessage(msg, type = 'error') {
+            messageBox.innerText = msg;
+            if(type === 'error') {
+                messageBox.className = "absolute top-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-2 rounded-full shadow-lg z-50 text-sm transition-all duration-300 opacity-100 translate-y-0";
+            } else {
+                messageBox.className = "absolute top-4 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-6 py-2 rounded-full shadow-lg z-50 text-sm transition-all duration-300 opacity-100 translate-y-0";
+            }
+            
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-100', 'translate-y-0');
+                messageBox.classList.add('opacity-0', '-translate-y-10');
+            }, 3000);
+        }
+
+        // View Switcher
+        function switchView(viewName) {
+            Object.values(views).forEach(el => {
+                el.classList.remove('active');
+                setTimeout(() => { if(!el.classList.contains('active')) el.style.display = 'none'; }, 500); // Wait for fade out
+            });
+            
+            setTimeout(() => {
+                views[viewName].style.display = 'block';
+                // Trigger reflow
+                void views[viewName].offsetWidth;
+                views[viewName].classList.add('active');
+            }, 10); // Quick switch
+        }
+
+        // Add Rule Input Row
+        function addRuleInput(member = '', text = '') {
+            const currentInputs = rulesInputContainer.querySelectorAll('.rule-row');
+            if (currentInputs.length >= 10) {
+                showMessage('규칙은 최대 10개까지만 만들 수 있어요!');
+                return;
+            }
+
+            const row = document.createElement('div');
+            row.className = 'rule-row flex gap-2 items-center bg-gray-50 p-2 rounded-xl animate-[bounce-gentle_0.3s_ease-out_1]';
+            
+            row.innerHTML = `
+                <div class="flex-shrink-0 w-24">
+                    <input type="text" placeholder="누가 (예: 엄마)" value="${member}" class="member-input w-full bg-white border border-gray-200 text-gray-700 rounded-lg p-3 text-sm focus:border-pink-400 focus:outline-none transition font-sans placeholder-gray-400 shadow-inner">
+                </div>
+                <div class="flex-grow">
+                    <input type="text" placeholder="어떤 규칙을 지킬까요?" value="${text}" class="text-input w-full bg-white border border-gray-200 text-gray-700 rounded-lg p-3 text-sm focus:border-pink-400 focus:outline-none transition font-sans placeholder-gray-400 shadow-inner">
+                </div>
+                <button onclick="this.parentElement.remove(); updateRuleCount();" class="w-10 h-10 flex-shrink-0 bg-red-50 text-red-400 hover:bg-red-100 rounded-lg transition active:scale-95 flex items-center justify-center">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            `;
+            rulesInputContainer.appendChild(row);
+            updateRuleCount();
+        }
+
+        function updateRuleCount() {
+            const count = rulesInputContainer.querySelectorAll('.rule-row').length;
+            ruleCountSpan.innerText = count;
+            if(count >= 10) {
+                btnAddRule.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                btnAddRule.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // Start Dashboard
+        function startDashboard() {
+            const rows = rulesInputContainer.querySelectorAll('.rule-row');
+            let tempRules = [];
+            let isValid = true;
+
+            rows.forEach((row, index) => {
+                const member = row.querySelector('.member-input').value.trim();
+                const text = row.querySelector('.text-input').value.trim();
+                
+                if(!member || !text) {
+                    isValid = false;
+                } else {
+                    tempRules.push({
+                        id: 'rule_' + Date.now() + '_' + index,
+                        member: member,
+                        text: text,
+                        checked: false
+                    });
+                }
+            });
+
+            if(tempRules.length === 0) {
+                showMessage('최소 1개의 규칙을 입력해주세요!');
+                return;
+            }
+
+            if(!isValid) {
+                showMessage('빈칸을 모두 채워주세요!');
+                return;
+            }
+
+            rules = tempRules;
+            renderDashboardRules();
+            updateProgress();
+            switchView('dashboard');
+        }
+
+        function renderDashboardRules() {
+            const container = document.getElementById('rules-list-container');
+            container.innerHTML = '';
+
+            rules.forEach((rule, index) => {
+                const label = document.createElement('label');
+                label.className = 'custom-checkbox-container relative block bg-white border-2 border-gray-100 rounded-2xl p-4 pl-14 hover:border-pink-200 transition-colors shadow-sm';
+                label.innerHTML = `
+                    <input type="checkbox" onchange="toggleRule(${index}, this.checked)" ${rule.checked ? 'checked' : ''}>
+                    <span class="checkmark shadow-sm"></span>
+                    <div class="rule-content flex items-center gap-3">
+                        <span class="bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-xs font-sans font-bold shadow-sm inline-block">${rule.member}</span>
+                        <span class="rule-text text-gray-700 text-lg sm:text-xl block leading-tight pt-1">${rule.text}</span>
+                    </div>
+                `;
+                container.appendChild(label);
+            });
+        }
+
+        function toggleRule(index, isChecked) {
+            rules[index].checked = isChecked;
+            updateProgress();
+            
+            // Pop interaction
+            if(isChecked) {
+                confetti({
+                    particleCount: 15,
+                    spread: 40,
+                    origin: { y: 0.8 },
+                    colors: ['#F9A8D4', '#34D399', '#FCD34D']
+                });
+            }
+        }
+
+        function updateProgress() {
+            const total = rules.length;
+            const completed = rules.filter(r => r.checked).length;
+            const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+            
+            document.getElementById('progress-bar').style.width = percentage + '%';
+            document.getElementById('progress-text').innerText = percentage + '%';
+        }
+
+        function goEditMode() {
+            // Populate inputs
+            rulesInputContainer.innerHTML = '';
+            rules.forEach(rule => {
+                addRuleInput(rule.member, rule.text);
+            });
+            if(rules.length === 0) addRuleInput(); // default empty
+            switchView('setup');
+        }
+
+        // Settlement Process
+        function doSettlement() {
+            const total = rules.length;
+            const completed = rules.filter(r => r.checked).length;
+            const percentage = total === 0 ? 0 : (completed / total) * 100;
+
+            const rIcon = document.getElementById('result-icon');
+            const rTitle = document.getElementById('result-title');
+            const rMessage = document.getElementById('result-message');
+            let resultLogMsg = '';
+
+            if (percentage === 100) {
+                rIcon.innerHTML = '<span class="animate-bounce-gentle inline-block">👑</span>';
+                rTitle.innerHTML = '<span class="text-pink-500">완벽해요!</span>';
+                rMessage.innerText = "디지털 리더의 탄생! 정말 멋져요!";
+                resultLogMsg = '👑 완벽 달성!';
+                fireworks();
+            } else if (percentage >= 50) {
+                rIcon.innerHTML = '<span class="animate-bounce-gentle inline-block text-yellow-400"><i class="fa-solid fa-star"></i></span>';
+                rTitle.innerHTML = '<span class="text-blue-500">대단해요!</span>';
+                rMessage.innerText = "내일은 완벽 달성에 도전해 봐요!";
+                resultLogMsg = '⭐ 절반 이상 달성';
+                starConfetti();
+            } else {
+                rIcon.innerHTML = '<span class="animate-pulse-gentle inline-block text-red-400"><i class="fa-solid fa-heart"></i></span>';
+                rTitle.innerHTML = '<span class="text-gray-700">괜찮아요!</span>';
+                rMessage.innerText = "내일은 더 잘할 수 있어요! 화이팅!";
+                resultLogMsg = '❤️ 노력하는 중!';
+            }
+
+            // Add to history log
+            const logEntry = {
+                date: new Date().toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' }),
+                score: `${completed}/${total}`,
+                msg: resultLogMsg
+            };
+            history.unshift(logEntry); // Add to beginning
+            if(history.length > 5) history.pop(); // Keep only last 5 days
+            
+            renderHistory();
+            switchView('result');
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            
+            if(history.length === 0) {
+                list.innerHTML = '<li class="text-gray-400 text-center py-2">아직 기록이 없어요.</li>';
+                return;
+            }
+
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center bg-white p-3 rounded-xl shadow-sm font-sans';
+                li.innerHTML = `
+                    <span class="font-bold text-gray-600">${item.date}</span>
+                    <span class="text-blue-500 font-bold">${item.msg}</span>
+                    <span class="bg-gray-100 text-gray-500 px-2 py-1 rounded-lg text-xs font-bold">${item.score}</span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function resetDashboard() {
+            // Uncheck all rules
+            rules.forEach(rule => rule.checked = false);
+            renderDashboardRules();
+            updateProgress();
+            switchView('dashboard');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Confetti Effects
+        function fireworks() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                var particleCount = 50 * (timeLeft / duration);
+                // since particles fall down, start a bit higher than random
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function starConfetti() {
+            var defaults = {
+                spread: 360,
+                ticks: 50,
+                gravity: 0,
+                decay: 0.94,
+                startVelocity: 30,
+                shapes: ['star'],
+                colors: ['FFE400', 'FFBD00', 'E89400', 'FFCA6C', 'FDFFB8']
+            };
+
+            function shoot() {
+                confetti({
+                    ...defaults,
+                    particleCount: 40,
+                    scalar: 1.2,
+                    shapes: ['star']
+                });
+
+                confetti({
+                    ...defaults,
+                    particleCount: 10,
+                    scalar: 0.75,
+                    shapes: ['circle']
+                });
+            }
+
+            setTimeout(shoot, 0);
+            setTimeout(shoot, 200);
+            setTimeout(shoot, 400);
+        }
+
+        // Initialize with one empty input
+        window.onload = () => {
+            addRuleInput();
+        };
+
+    </script>
+</body>
+</html>
